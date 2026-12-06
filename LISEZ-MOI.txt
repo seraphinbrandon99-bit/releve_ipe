@@ -1,0 +1,10 @@
+RELEVE SITE IPE - Akea energies (application installable)
+
+Fichiers (a mettre TOUS a la racine du depot GitHub, sans dossier) :
+index.html, manifest.webmanifest, sw.js, icon-192.png, icon-512.png, logo.png
+
+Mise a jour sur GitHub : depot > Add file > Upload files > selectionner les 6 fichiers
+(pas le dossier) > Commit changes. Si les anciens fichiers existent, GitHub les remplace.
+Adresse : https://VOTRE-NOM.github.io/releve_ipe/
+Sur le telephone : ouvrir l'adresse, fermer puis rouvrir l'application 2 fois pour
+charger la nouvelle version.
