@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Relevé IPE</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0b6bcb">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--tx:#1b1f24;--mut:#667085;--ac:#0b6bcb;--act:#fff;--bd:#d9dde3;--ok:#1a7f4b;--wa:#b54708;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14171b;--card:#1e2329;--tx:#eceff3;--mut:#9aa4b2;--ac:#5aa9ff;--act:#06213d;--bd:#323a44;--ok:#4cc38a;--wa:#f5a25d;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#14171b;--card:#1e2329;--tx:#eceff3;--mut:#9aa4b2;--ac:#5aa9ff;--act:#06213d;--bd:#323a44;--ok:#4cc38a;--wa:#f5a25d;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--tx);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:90px}
+header{position:sticky;top:env(safe-area-inset-top,0px);background:var(--card);border-bottom:1px solid var(--bd);z-index:5;padding:10px 12px}
+h1{font-size:18px;margin:0 0 8px}
+nav{display:flex;gap:6px}
+nav button{flex:1}
+button,select,input,textarea{font:inherit;color:var(--tx)}
+button{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:10px 12px;min-height:44px}
+button.on,button.pri{background:var(--ac);color:var(--act);border-color:var(--ac);font-weight:600}
+button.dng{color:var(--wa);border-color:var(--wa)}
+main{padding:12px;max-width:720px;margin:auto}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px;margin-bottom:10px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:8px}
+.chips button{white-space:nowrap;min-height:36px;padding:6px 12px;border-radius:18px}
+input,select,textarea{width:100%;background:var(--bg);border:1px solid var(--bd);border-radius:10px;padding:11px;min-height:44px}
+textarea{min-height:80px}
+label{display:block;font-size:13px;color:var(--mut);margin:12px 0 4px}
+.it{display:flex;justify-content:space-between;gap:8px;text-align:left;width:100%;margin-bottom:8px}
+.sub{font-size:13px;color:var(--mut)}
+.b{font-size:12px;border-radius:8px;padding:2px 8px;border:1px solid var(--bd);color:var(--mut)}
+.fab{position:fixed;right:14px;bottom:calc(16px + env(safe-area-inset-bottom,0px));box-shadow:0 2px 10px #0004;border-radius:28px;padding:14px 20px;z-index:6}
+.ph{display:flex;gap:10px;flex-wrap:wrap}
+.ph div{width:calc(50% - 5px)}
+.ph img{width:100%;border-radius:8px;border:1px solid var(--bd);display:block}
+.ph .row button{flex:1;min-height:38px;padding:4px;font-size:13px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:8px 6px;border-bottom:1px solid var(--bd);text-align:left;white-space:nowrap}
+.no{color:var(--wa);font-weight:600}.yes{color:var(--ok)}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:90px;background:var(--tx);color:var(--bg);padding:10px 16px;border-radius:20px;display:none;z-index:9}
+</style>
+</head>
+<body>
+<header>
+<h1>Relevé site – IPE (IND-UT-134)</h1>
+<nav id="nav"></nav>
+</header>
+<main id="app"></main>
+<div id="toast"></div>
+<script>
+const Y=["Oui","Non"],RL=["Base","Appoint","Secours"];
+const F=(k,l,t,o)=>[k,l,t,o];
+const NOTE=F("note","Notes / questions (?)","t");
+const T={
+tgbt:{n:"TGBT",f:[F("rep","Repère (ex : TGBT2)"),F("bat","Bâtiment / local"),F("src","Alimenté par (poste ou autre TGBT)"),F("zone","Zone ou usage desservi"),F("cpt","Compteur en tête ?","c",Y),F("marque","Marque du compteur"),F("qui","Qui relève ce compteur"),NOTE]},
+depart:{n:"Départ",f:[F("rep","Repère (ex : TGBT2-D14)"),F("des","Désignation"),F("cal","Calibre / puissance"),F("alim","Équipement ou armoire alimenté"),F("cpt","Compteur sur ce départ ?","c",Y),F("marque","Marque du compteur"),NOTE]},
+froid:{n:"Groupe froid",f:[F("rep","Repère (ex : GF1)"),F("mod","Marque / modèle"),F("ser","N° de série / année"),F("tech","Technologie","c",["Vis","Piston","Scroll","Centrifuge","Absorption"]),F("kw","Puissance électrique plaquée (kW)","n"),F("kwf","Puissance frigorifique plaquée (kW)","n"),F("flu","Fluide frigorigène (type, charge)"),F("role","Rôle","c",RL),F("reg","Régulation (vitesse variable, étagé, tout ou rien)"),F("cond","Condenseur","c",["Air","Eau (tour)","Sec"]),F("temp","Températures eau glacée départ / retour (°C)"),F("rec","Récupération de chaleur","c",["Existante","Possible","Non"]),F("dep","Départ électrique (TGBT-D)"),F("h","Heures de fonctionnement par an","n"),F("cpt","Compteur électrique dédié ?","c",Y),F("deb","Débitmètre + sondes T° ?","c",Y),F("ref","Ce qui est refroidi (procès, îlots, locaux)"),NOTE]},
+chaud:{n:"Chaud / four",f:[F("rep","Repère (ex : CH1)"),F("mod","Marque / modèle"),F("ser","N° de série / année"),F("typ","Type","c",["Chaudière vapeur","Eau chaude","Eau surchauffée","Huile thermique","Four","PAC","Autre"]),F("kw","Puissance thermique plaquée (kW)","n"),F("kwa","Puissance électrique auxiliaires (kW)","n"),F("comb","Combustible"),F("pt","Pression / température de service"),F("br","Brûleur (marque, modulant ?)"),F("eco","Économiseur / récup. fumées","c",Y),F("cond","Retour condensats (% estimé)"),F("role","Rôle","c",RL),F("h","Heures de fonctionnement par an","n"),F("ali","Ce qui est alimenté (autoclave, NEP, four, chauffage…)"),F("cpt","Compteur gaz / énergie dédié ?","c",Y),F("deb","Compteur vapeur ou chaleur (débit + T°) ?","c",Y),F("dep","Départ électrique auxiliaires (TGBT-D)"),NOTE]},
+air:{n:"Air comprimé",f:[F("rep","Repère (ex : AC1)"),F("mod","Marque / modèle"),F("ser","N° de série / année"),F("tech","Technologie","c",["Vis","Piston","Centrifuge"]),F("kw","Puissance moteur plaquée (kW)","n"),F("deb","Débit nominal (m³/h ou Nm³/h)"),F("bar","Pression nominale (bar)"),F("reg","Régulation (vitesse variable, charge/vide, séquenceur)"),F("role","Rôle","c",RL),F("h","Heures de fonctionnement par an","n"),F("ref","Refroidissement","c",["Air","Eau"]),F("rec","Récupération de chaleur","c",["Existante","Possible","Non"]),F("dep","Départ électrique (TGBT-D)"),F("cpt","Compteur d’énergie dédié ?","c",Y),F("dm","Débitmètre d’air ?","c",Y),F("res","Réseau : sécheur, stockage, fuites, pression d’utilisation","t"),NOTE]},
+autre:{n:"Autre gros conso",f:[F("rep","Repère"),F("des","Désignation (moteur, pompe, ventilateur, presse…)"),F("mod","Marque / modèle"),F("kw","Puissance plaquée (kW)","n"),F("h","Heures de fonctionnement par an","n"),F("var","Variateur ?","c",Y),F("dep","Départ électrique (TGBT-D)"),F("ilot","Îlot"),F("cpt","Déjà compté ?","c",Y),NOTE]},
+ilot:{n:"Îlot / procès",f:[F("rep","Nom de l’îlot"),F("pro","Procès réalisé (une phrase)"),F("prd","Produit fabriqué"),F("uni","Unité de production (kg, pièce, lot, cycle…)"),F("vol","Production moyenne (jour / mois / an)"),F("cpp","Comment la production est comptée, par qui"),F("uti","Utilités consommées (élec, vapeur, froid, air…)"),F("dep","TGBT / départs qui alimentent l’îlot"),F("inf","Facteurs d’influence (météo, cadence, mix, nettoyages…)","t"),F("h","Heures de fonctionnement par an","n"),NOTE]},
+comptage:{n:"Comptage existant",f:[F("rep","Repère du compteur"),F("ene","Énergie / grandeur","c",["Électricité","Gaz","Chaleur","Froid","Air comprimé","Eau","Production"]),F("pt","Point mesuré (TGBT-D, équipement)"),F("mod","Marque / modèle"),F("com","Communicant ?","c",Y),F("pro","Protocole (Modbus, M-Bus, impulsions)"),F("sup","Remonté dans (GTB, SCADA, papier…)"),F("qui","Qui relève / exploite"),F("frq","Fréquence des données"),F("his","Historique disponible depuis"),NOTE]}
+};
+let db,mem={},recs=[],view="list",cur=null,flt="all",q="";
+const $=s=>document.querySelector(s);
+const h=(t,a={},...c)=>{const e=document.createElement(t);for(const k in a){if(k.startsWith("on"))e[k]=a[k];else if(k==="class")e.className=a[k];else e.setAttribute(k,a[k])}c.flat().filter(x=>x!=null&&x!==false).forEach(x=>e.append(x));return e};
+function toast(m){const t=$("#toast");t.textContent=m;t.style.display="block";clearTimeout(toast.i);toast.i=setTimeout(()=>t.style.display="none",2500)}
+function openDb(){return new Promise(r=>{try{const o=indexedDB.open("fiche-ipe",1);o.onupgradeneeded=()=>o.result.createObjectStore("r",{keyPath:"id"});o.onsuccess=()=>{db=o.result;r()};o.onerror=()=>r()}catch(e){r()}})}
+function loadAll(){return new Promise(r=>{if(!db)return r([]);try{const o=db.transaction("r").objectStore("r").getAll();o.onsuccess=()=>r(o.result||[]);o.onerror=()=>r([])}catch(e){r([])}})}
+function put(x){try{db&&db.transaction("r","readwrite").objectStore("r").put(x)}catch(e){toast("Sauvegarde locale impossible")}}
+function del(id){try{db&&db.transaction("r","readwrite").objectStore("r").delete(id)}catch(e){}}
+const save=(()=>{let t;return x=>{clearTimeout(t);t=setTimeout(()=>put(x),300)}})();
+function nav(){const n=$("#nav");n.replaceChildren(...[["list","Relevé"],["rank","Classement"],["exp","Export"]].map(([v,l])=>h("button",{class:view===v||(v==="list"&&view==="form")?"on":"",onclick:()=>{view=v;render()}},l)))}
+function title(r){return r.rep||"(sans repère)"}
+function render(){nav();const a=$("#app");a.replaceChildren();document.querySelectorAll(".fab").forEach(e=>e.remove());window.scrollTo(0,0);({list:rList,form:rForm,rank:rRank,exp:rExp})[view](a)}
+function rList(a){
+a.append(h("input",{type:"search",placeholder:"Rechercher un repère…",value:q,oninput:e=>{q=e.target.value;drawItems()}}));
+const ch=h("div",{class:"chips",style:"margin-top:8px"});
+[["all","Tout"],...Object.entries(T).map(([k,v])=>[k,v.n])].forEach(([k,l])=>ch.append(h("button",{class:flt===k?"on":"",onclick:()=>{flt=k;render()}},l)));
+a.append(ch,h("div",{id:"items"}));drawItems();
+document.body.append(h("button",{class:"pri fab",onclick:pick},"+ Ajouter"))}
+function drawItems(){const w=$("#items");w.replaceChildren();
+const l=recs.filter(r=>(flt==="all"||r.type===flt)&&title(r).toLowerCase().includes(q.toLowerCase())).sort((x,y)=>y.t-x.t);
+if(!l.length)w.append(h("p",{class:"sub"},recs.length?"Aucun résultat.":"Rien pour l’instant. Commencez par les TGBT, puis les utilités (froid, chaud, air), puis les îlots. Touchez « + Ajouter »."));
+l.forEach(r=>w.append(h("button",{class:"it",onclick:()=>{cur=r;view="form";render()}},h("div",{},h("b",{},title(r)),h("div",{class:"sub"},T[r.type].n+(r.kw?" · "+r.kw+" kW":""))),h("div",{},r.ph&&r.ph.length?h("span",{class:"b"},"📷 "+r.ph.length):null))))}
+function pick(){const a=$("#app");a.replaceChildren(h("h2",{},"Quel type d’élément ?"),...Object.entries(T).map(([k,v])=>h("button",{class:"it",onclick:()=>{cur={id:Date.now()+""+Math.floor(Math.random()*999),type:k,t:Date.now(),ph:[]};recs.push(cur);put(cur);view="form";render()}},v.n)),h("button",{onclick:render},"Annuler"));document.querySelectorAll(".fab").forEach(e=>e.remove())}
+function rForm(a){const r=cur,d=T[r.type];
+a.append(h("div",{class:"row",style:"margin-bottom:8px"},h("button",{onclick:()=>{view="list";render()}},"← Retour"),h("b",{},d.n)));
+const c=h("div",{class:"card"});
+d.f.forEach(([k,l,t,o])=>{const id="f_"+k;c.append(h("label",{for:id},l));
+let e;if(t==="c"){e=h("select",{id},h("option",{value:""},"—"),...o.map(x=>h("option",{value:x},x)))}
+else if(t==="t")e=h("textarea",{id});else e=h("input",{id,type:t==="n"?"number":"text",inputmode:t==="n"?"decimal":"text",enterkeyhint:"next"});
+e.value=r[k]??"";e.oninput=e.onchange=()=>{r[k]=t==="n"&&e.value!==""?Number(e.value):e.value;r.t=Date.now();save(r)};c.append(e)});
+a.append(c);
+const p=h("div",{class:"card"},h("b",{},"Photos"),h("p",{class:"sub"},"Plaque signalétique, équipement, tableau, compteur. Le nom du fichier reprend le repère."));
+const row=h("div",{class:"row"});
+const add=cap=>{const i=h("input",{type:"file",accept:"image/*",multiple:"",style:"display:none"});if(cap)i.setAttribute("capture","environment");i.onchange=async()=>{for(const f of i.files){const s=await shrink(f);if(s)r.ph.push(s)}r.t=Date.now();put(r);render()};return h("button",{class:cap?"pri":"",onclick:()=>i.click()},cap?"📷 Prendre une photo":"🖼 Galerie")};
+row.append(add(true),add(false));p.append(row);
+const g=h("div",{class:"ph",style:"margin-top:10px"});
+r.ph.forEach((s,i)=>g.append(h("div",{},h("img",{src:s,alt:"photo "+(i+1)}),h("div",{class:"row",style:"margin-top:4px"},h("button",{onclick:()=>dl(pname(r,i),blob(s))},"Enregistrer"),h("button",{class:"dng",onclick:()=>{r.ph.splice(i,1);put(r);render()}},"Suppr.")))));
+p.append(g);a.append(p);
+let sure=false;const b=h("button",{class:"dng",onclick:()=>{if(!sure){sure=true;b.textContent="Toucher encore pour confirmer";return}recs=recs.filter(x=>x!==r);del(r.id);view="list";render()}},"Supprimer cet élément");a.append(b)}
+const pname=(r,i)=>(title(r).replace(/[^\w\-]+/g,"_")||"photo")+"_"+(i+1)+".jpg";
+function shrink(f){return new Promise(res=>{const fr=new FileReader();fr.onload=()=>{const i=new Image();i.onload=()=>{const s=Math.min(1,1280/Math.max(i.width,i.height)),c=document.createElement("canvas");c.width=i.width*s;c.height=i.height*s;c.getContext("2d").drawImage(i,0,0,c.width,c.height);res(c.toDataURL("image/jpeg",.65))};i.onerror=()=>res(null);i.src=fr.result};fr.onerror=()=>res(null);fr.readAsDataURL(f)})}
+function blob(s){const b=atob(s.split(",")[1]),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new Blob([u],{type:"image/jpeg"})}
+function dl(name,data){try{const b=data instanceof Blob?data:new Blob([data],{type:"text/csv;charset=utf-8"});const u=URL.createObjectURL(b),a=document.createElement("a");a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast("Enregistré dans Téléchargements")}catch(e){toast("Enregistrement impossible")}}
+function rRank(a){
+const l=recs.filter(r=>r.kw>0&&r.h>0).map(r=>({r,s:r.kw*r.h/1000})).sort((x,y)=>y.s-x.s);
+a.append(h("div",{class:"card"},h("b",{},"Gros consommateurs"),h("p",{class:"sub"},"Score = puissance plaquée (kW) × heures par an, en MWh. Seuls les éléments avec les deux valeurs apparaissent. Priorité aux premières lignes non comptées.")));
+if(!l.length){a.append(h("p",{class:"sub"},"Renseignez la puissance et les heures par an sur vos équipements."));return}
+const tb=h("table",{},h("thead",{},h("tr",{},...["#","Repère","Type","kW","h/an","MWh","Compté"].map(x=>h("th",{},x)))));
+const bd=h("tbody");l.forEach((x,i)=>{const c=x.r.cpt;bd.append(h("tr",{},h("td",{},i+1),h("td",{},title(x.r)),h("td",{},T[x.r.type].n),h("td",{},x.r.kw),h("td",{},x.r.h),h("td",{},Math.round(x.s)),h("td",{class:c==="Oui"?"yes":c==="Non"?"no":""},c||"?")))});
+tb.append(bd);a.append(h("div",{class:"scroll card"},tb))}
+function csv(){const e=v=>'"'+String(v??"").replace(/"/g,'""')+'"';
+const rows=[["Type","Repère","kW","Heures/an","Score MWh","Détails","Photos"]];
+recs.slice().sort((x,y)=>x.type<y.type?-1:1).forEach(r=>{const d=T[r.type].f.filter(([k])=>!["rep","kw","h"].includes(k)&&r[k]!==undefined&&r[k]!=="").map(([k,l])=>l+" : "+r[k]).join(" | ");
+rows.push([T[r.type].n,r.rep,r.kw,r.h,r.kw&&r.h?Math.round(r.kw*r.h/1000):"",d,r.ph.map((_,i)=>pname(r,i)).join(", ")])});
+return "\ufeff"+rows.map(x=>x.map(e).join(";")).join("\r\n")}
+function rExp(a){
+a.append(h("div",{class:"card"},h("b",{},"Export"),h("p",{class:"sub"},recs.length+" élément(s), "+recs.reduce((n,r)=>n+r.ph.length,0)+" photo(s) enregistrés sur cet appareil."),
+h("button",{class:"pri",onclick:()=>dl("releve-ipe.csv",csv())},"Enregistrer le tableau (CSV, ouvre dans Excel)"),
+h("p",{class:"sub"},"Les photos s’enregistrent une par une depuis chaque fiche, avec le repère dans le nom du fichier. Les données restent sur ce téléphone et ce navigateur : faites l’export avant de vider le cache ou de changer d’appareil.")));
+let s=false;const b=h("button",{class:"dng",onclick:()=>{if(!s){s=true;b.textContent="Toucher encore pour tout effacer";return}recs.forEach(r=>del(r.id));recs=[];render()}},"Tout effacer sur cet appareil");a.append(b)}
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+openDb().then(loadAll).then(l=>{recs=l;render()});
+</script>
+</body>
+</html>

@@ -1,0 +1,15 @@
+RELEVE SITE IPE - application installable (PWA)
+
+Contenu : index.html, manifest.webmanifest, sw.js, icon-192.png, icon-512.png
+Ne renommez pas ces fichiers et gardez-les dans le meme dossier.
+
+METHODE LA PLUS SIMPLE (sans VS Code) : GitHub Pages
+1. Creez un compte gratuit sur github.com
+2. Bouton "New repository" > nom : releve-ipe > Public > Create
+3. Lien "uploading an existing file" > glissez les 5 fichiers (decompresses) > Commit changes
+4. Settings > Pages > Source : "Deploy from a branch" > Branch : main / (root) > Save
+5. Attendez 1 a 2 minutes : l'adresse https://VOTRE-NOM.github.io/releve-ipe/ apparait
+6. Sur Android, ouvrez cette adresse dans Chrome > menu (3 points) > "Installer l'application"
+
+Apres installation elle fonctionne sans reseau. Les donnees restent sur le telephone :
+exportez le CSV en fin de visite.
