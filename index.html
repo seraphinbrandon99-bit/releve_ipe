@@ -8,7 +8,10 @@
 <meta name="theme-color" content="#0a6f94">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon-192.png">
-<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Fiche IPE">
 <style>
 :root{--bg:#eef3f6;--card:#fff;--tx:#14233a;--mut:#5b6b7e;--ac:#0a6f94;--act:#fff;--bd:#d3dde5;--ok:#1a7f4b;--wa:#b54708;--nv:#0b1b3a;--gr:#a5cc5f;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#101820;--card:#1a2430;--tx:#e8eef4;--mut:#9fb0c0;--ac:#4cc0e8;--act:#05222d;--bd:#2c3a49;--ok:#4cc38a;--wa:#f5a25d;--nv:#e8eef4;--gr:#a5cc5f;color-scheme:dark}}
@@ -86,7 +89,7 @@ autre:{n:"Autre gros conso",f:[F("rep","Repère"),F("des","Désignation (moteur,
 ilot:{n:"Procès",f:[F("rep","Nom du procès"),F("pro","Description du procès (une phrase)"),F("prd","Produit fabriqué"),F("uni","Unité de production (kg, pièce, lot, cycle…)"),F("vol","Production moyenne (jour / mois / an)"),F("cpp","Comment la production est comptée, par qui"),F("uti","Utilités consommées (élec, vapeur, froid, air…)"),F("dep","TGBT / départs qui alimentent l’îlot"),F("inf","Facteurs d’influence (météo, cadence, mix, nettoyages…)","t"),F("h","Heures de fonctionnement par an","n"),NOTE]},
 comptage:{n:"Comptage existant",f:[F("rep","Repère du compteur"),F("ene","Énergie / grandeur","c",["Électricité","Gaz","Chaleur","Froid","Air comprimé","Eau","Production"]),F("pt","Point mesuré (TGBT-D, équipement)"),F("mod","Marque / modèle"),F("com","Communicant ?","c",Y),F("pro","Protocole (Modbus, M-Bus, impulsions)"),F("sup","Remonté dans (GTB, SCADA, papier…)"),F("qui","Qui relève / exploite"),F("frq","Fréquence des données"),F("his","Historique disponible depuis"),NOTE]}
 };
-let db,mem={},recs=[],view="visits",cur=null,vis=null,flt="all",q="";
+let db,mem={},recs=[],view="visits",cur=null,vis=null,bin=[],flt="all",q="";
 const I={visite:"📁",tgbt:"⚡",depart:"↳",froid:"❄️",chaud:"🔥",air:"💨",autre:"⚙️",ilot:"🏭",comptage:"🔢"};
 const $=s=>document.querySelector(s);
 const uid=()=>Date.now()+""+Math.floor(Math.random()*999),today=()=>new Date().toISOString().slice(0,10);
@@ -94,6 +97,22 @@ const fmt=d=>d?new Date(d+"T12:00:00").toLocaleDateString("fr-FR",{day:"numeric"
 const els=()=>recs.filter(r=>vis&&r.vid===vis.id&&r.type!=="visite");
 const prof=()=>{let p=recs.find(r=>r.type==="profil");if(!p){p={id:"profil",type:"profil",t:Date.now(),ph:[],nom:"",mail:""};recs.push(p)}return p};
 function migrate(){const o=recs.filter(r=>r.type!=="visite"&&r.type!=="profil"&&!r.vid);if(!o.length)return;const v={id:uid(),type:"visite",t:Date.now(),ph:[],rep:"Relevé initial",date:today()};recs.push(v);put(v);o.forEach(r=>{r.vid=v.id;put(r)})}
+function trash(r){const t=Date.now(),m=r.type==="visite"?recs.filter(x=>x.vid===r.id).concat(r):[r];m.forEach(x=>{x.d=t;put(x)});recs=recs.filter(x=>!m.includes(x));bin=bin.concat(m);toast("Mis à la corbeille (onglet Export)")}
+function restore(r){const m=r.type==="visite"?bin.filter(x=>x.vid===r.id&&x.d===r.d).concat(r):[r];m.forEach(x=>{delete x.d;put(x)});bin=bin.filter(x=>!m.includes(x));recs=recs.concat(m)}
+const crcT=(()=>{const t=[];for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+const crc=u=>{let c=-1;for(let i=0;i<u.length;i++)c=crcT[(c^u[i])&255]^(c>>>8);return(c^-1)>>>0};
+function zip(fl){const E=new TextEncoder(),P=[],C=[],w16=(v,x)=>v.push(x&255,(x>>8)&255),w32=(v,x)=>{w16(v,x&65535);w16(v,x>>>16)};let off=0;
+fl.forEach(f=>{const nb=E.encode(f.n),c=crc(f.d),n=f.d.length,h=[];w32(h,0x04034b50);w16(h,20);w16(h,0x0800);w16(h,0);w16(h,0);w16(h,0x21);w32(h,c);w32(h,n);w32(h,n);w16(h,nb.length);w16(h,0);P.push(new Uint8Array(h),nb,f.d);
+const g=[];w32(g,0x02014b50);w16(g,20);w16(g,20);w16(g,0x0800);w16(g,0);w16(g,0);w16(g,0x21);w32(g,c);w32(g,n);w32(g,n);w16(g,nb.length);w16(g,0);w16(g,0);w16(g,0);w16(g,0);w32(g,0);w32(g,off);C.push(new Uint8Array(g),nb);off+=h.length+nb.length+n});
+let cs=0;C.forEach(x=>cs+=x.length);const e=[];w32(e,0x06054b50);w16(e,0);w16(e,0);w16(e,fl.length);w16(e,fl.length);w32(e,cs);w32(e,off);w16(e,0);return new Blob([...P,...C,new Uint8Array(e)],{type:"application/zip"})}
+const u8=s=>{const b=atob(s.split(",")[1]),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u};
+function visZip(v){const E=new TextEncoder(),fl=[{n:"intervention.csv",d:E.encode(csv([v]))}];recs.filter(r=>r.vid===v.id).forEach(r=>(r.ph||[]).forEach((s,i)=>fl.push({n:"photos/"+pname(r,i),d:u8(s)})));return zip(fl)}
+const fromB64=x=>{const b=atob(x),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u};
+const toB64=u=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result.split(",")[1]);f.readAsDataURL(new Blob([u]))});
+async function mkBackup(pw){const j=JSON.stringify({v:1,recs,bin});if(!pw)return new Blob([j],{type:"application/json"});const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12)),k=await kdf(pw,salt),ct=new Uint8Array(await crypto.subtle.encrypt({name:"AES-GCM",iv},k,enc.encode(j)));return new Blob([JSON.stringify({v:1,e:1,s:await toB64(salt),i:await toB64(iv),c:await toB64(ct)})],{type:"application/json"})}
+async function restoreBackup(t,pw){let o=JSON.parse(t);if(o.e){if(!pw)throw new Error("pw");const k=await kdf(pw,fromB64(o.s));o=JSON.parse(dec.decode(await crypto.subtle.decrypt({name:"AES-GCM",iv:fromB64(o.i)},k,fromB64(o.c))))}
+let n=0;for(const x of[...(o.recs||[]),...(o.bin||[])]){if(!x||!x.id)continue;const hv=recs.concat(bin).find(y=>y.id===x.id);if(hv&&(hv.t||0)>=(x.t||0))continue;if(hv){recs=recs.filter(y=>y!==hv);bin=bin.filter(y=>y!==hv)}(x.d?bin:recs).push(x);put(x);n++}return n}
+async function share(name,b){try{const f=new File([b],name,{type:b.type});if(navigator.canShare&&navigator.canShare({files:[f]})){grace=Date.now()+300000;await navigator.share({files:[f]})}else dl(name,b)}catch(e){if(e&&e.name!=="AbortError")toast("Partage impossible")}}
 let ip=null;addEventListener("beforeinstallprompt",e=>{e.preventDefault();ip=e});
 const h=(t,a={},...c)=>{const e=document.createElement(t);for(const k in a){if(k.startsWith("on"))e[k]=a[k];else if(k==="class")e.className=a[k];else e.setAttribute(k,a[k])}c.flat().filter(x=>x!=null&&x!==false).forEach(x=>e.append(x));return e};
 function toast(m){const t=$("#toast");t.textContent=m;t.style.display="block";clearTimeout(toast.i);toast.i=setTimeout(()=>t.style.display="none",2500)}
@@ -112,7 +131,7 @@ async function unlock(pin,setup){
 if(setup){const salt=crypto.getRandomValues(new Uint8Array(16)),k=await kdf(pin,salt);await rawPut({id:"__salt",salt});await rawPut(await seal(k,{id:"__chk",v:"ok"}));const old=raw.filter(r=>!r.ct&&!String(r.id).startsWith("__"));for(const r of old)await rawPut(await seal(k,r));recs=old;key=k;return true}
 const sr=raw.find(r=>r.id==="__salt"),cr=raw.find(r=>r.id==="__chk");if(!sr||!cr)return false;
 try{const k=await kdf(pin,sr.salt);if((await unseal(k,cr)).v!=="ok")return false;const l=[];for(const r of raw)if(r.ct&&r.id!=="__chk")l.push(await unseal(k,r));recs=l;key=k;return true}catch(e){return false}}
-async function chgPin(pin){const salt=crypto.getRandomValues(new Uint8Array(16)),k=await kdf(pin,salt);await rawPut({id:"__salt",salt});await rawPut(await seal(k,{id:"__chk",v:"ok"}));for(const r of recs)await rawPut(await seal(k,r));key=k}
+async function chgPin(pin){const salt=crypto.getRandomValues(new Uint8Array(16)),k=await kdf(pin,salt);await rawPut({id:"__salt",salt});await rawPut(await seal(k,{id:"__chk",v:"ok"}));for(const r of recs.concat(bin))await rawPut(await seal(k,r));key=k}
 function showLock(){
 const L=$("#lock");L.style.display="flex";const setup=!raw.some(r=>r.id==="__salt"),msg=h("div",{class:"msg"});
 const p1=h("input",{type:"password",inputmode:"numeric",autocomplete:"off",placeholder:"••••••",maxlength:"12"}),p2=h("input",{type:"password",inputmode:"numeric",autocomplete:"off",placeholder:"Confirmer",maxlength:"12"});
@@ -122,14 +141,14 @@ if(Date.now()<until){msg.textContent="Trop d’essais. Patientez "+Math.ceil((un
 const v=p1.value;if(!/^\d{6,12}$/.test(v)){msg.textContent="6 à 12 chiffres.";return}
 if(setup&&v!==p2.value){msg.textContent="Les deux codes sont différents.";return}
 msg.textContent="Vérification…";
-if(await unlock(v,setup)){L.style.display="none";L.replaceChildren();fails=0;touch();migrate();view="visits";render()}
+if(await unlock(v,setup)){L.style.display="none";L.replaceChildren();fails=0;bin=recs.filter(r=>r.d);recs=recs.filter(r=>!r.d);const lim=Date.now()-30*864e5;bin.filter(r=>r.d<lim).forEach(r=>del(r.id));bin=bin.filter(r=>r.d>=lim);touch();migrate();try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}view="visits";render()}
 else{fails++;p1.value="";if(fails>=5){until=Date.now()+30000;fails=0}msg.textContent="Code incorrect."}};
 let sure=false;const rs=h("button",{class:"dng",style:"margin-top:14px",onclick:()=>{if(!sure){sure=true;rs.textContent="Toucher encore : effacer toutes les données";return}try{db&&db.close()}catch(e){}const q=indexedDB.deleteDatabase("fiche-ipe");q.onsuccess=()=>location.reload();q.onerror=()=>{msg.textContent="Échec de la réinitialisation."};q.onblocked=()=>{msg.textContent="Fermez les autres onglets et fenêtres de l’application, puis réessayez."}}},"Code oublié ? Réinitialiser");
 L.replaceChildren(h("div",{class:"lc"},h("img",{src:"logo.png",alt:"Akéa énergies"}),h("h2",{style:"margin:4px 0"},setup?"Créer un code d’accès":"Fiche d’intervention IPE"),h("p",{class:"sub"},setup?"6 à 12 chiffres. Il chiffre les données du téléphone. En cas d’oubli, elles ne sont pas récupérables.":"Entrez votre code"),p1,setup?p2:null,msg,h("button",{class:"pri",style:"width:100%",onclick:go},setup?"Créer et ouvrir":"Déverrouiller"),setup?null:rs));
 p1.onkeydown=p2.onkeydown=e=>{if(e.key==="Enter")go()};setTimeout(()=>p1.focus(),100)}
 function touch(){clearTimeout(idle);if(key)idle=setTimeout(()=>lock(),120000)}
 function lock(force){if(!key)return;if(!force&&Date.now()<grace){touch();return}
-if(cur)put(cur);const k=key;setTimeout(async()=>{raw=await loadAll();key=null;recs=[];cur=null;vis=null;view="visits";q="";flt="all";$("#app").replaceChildren();document.querySelectorAll(".fab").forEach(e=>e.remove());showLock()},200)}
+if(cur)put(cur);const k=key;setTimeout(async()=>{raw=await loadAll();key=null;recs=[];cur=null;vis=null;bin=[];view="visits";q="";flt="all";$("#app").replaceChildren();document.querySelectorAll(".fab").forEach(e=>e.remove());showLock()},200)}
 ["pointerdown","keydown","scroll"].forEach(e=>addEventListener(e,touch,{passive:true}));
 document.addEventListener("visibilitychange",()=>{if(document.hidden)hid=Date.now();else if(hid&&Date.now()-hid>60000&&Date.now()>grace)lock()});
 $("#lk").onclick=()=>lock(true);
@@ -162,7 +181,10 @@ if(!l.length)w.append(h("p",{class:"sub"},recs.length?"Aucun résultat.":"Rien p
 l.forEach(r=>w.append(h("button",{class:"it",onclick:()=>{cur=r;view="form";render()}},h("div",{},h("b",{},I[r.type]+" "+title(r)),h("div",{class:"sub"},T[r.type].n+(r.kw?" · "+r.kw+" kW":""))),h("div",{},r.ph&&r.ph.length?h("span",{class:"b"},"📷 "+r.ph.length):null))))}
 function pick(){const a=$("#app");a.replaceChildren(h("h2",{},"Quel type d’élément ?"),...Object.entries(T).filter(([k])=>k!=="visite").map(([k,v])=>h("button",{class:"it",onclick:()=>{cur={id:uid(),vid:vis.id,type:k,t:Date.now(),ph:[]};recs.push(cur);put(cur);view="form";render()}},I[k]+" "+v.n)),h("button",{onclick:render},"Annuler"));document.querySelectorAll(".fab").forEach(e=>e.remove())}
 function rForm(a){const r=cur,d=T[r.type];
+const L=r.type==="visite"?[]:recs.filter(x=>x.vid===r.vid&&x.type!=="visite").sort((x,y)=>x.id.localeCompare(y.id,undefined,{numeric:true})),ix=L.indexOf(r);
+const mk=(l,k)=>{const b=h("button",{style:"flex:1",onclick:()=>{put(r);cur=L[ix+k];render()}},l);b.disabled=ix+k<0||ix+k>=L.length;return b},nb=()=>L.length>1?h("div",{class:"row",style:"margin:10px 0"},mk("← Précédent",-1),h("span",{class:"sub"},(ix+1)+"/"+L.length),mk("Suivant →",1)):h("span");
 a.append(h("div",{class:"row",style:"margin-bottom:8px"},h("button",{onclick:()=>{view="list";render()}},"← Retour"),h("b",{},d.n)));
+a.append(nb());
 const c=h("div",{class:"card"});
 d.f.forEach(([k,l,t,o])=>{const id="f_"+k;c.append(h("label",{for:id},l));
 let e;if(t==="c"){e=h("select",{id},h("option",{value:""},"—"),...o.map(x=>h("option",{value:x},x)))}
@@ -174,9 +196,9 @@ const row=h("div",{class:"row"});
 const add=cap=>{const i=h("input",{type:"file",accept:"image/*",multiple:"",style:"display:none"});if(cap)i.setAttribute("capture","environment");i.onchange=async()=>{grace=Date.now()+60000;for(const f of i.files){const s=await shrink(f);if(s)r.ph.push(s)}r.t=Date.now();put(r);render()};return h("button",{class:cap?"pri":"",onclick:()=>{grace=Date.now()+600000;i.click()}},cap?"📷 Prendre une photo":"🖼 Galerie")};
 row.append(add(true),add(false));p.append(row);
 const g=h("div",{class:"ph",style:"margin-top:10px"});
-r.ph.forEach((s,i)=>g.append(h("div",{},h("img",{src:s,alt:"photo "+(i+1)}),h("div",{class:"row",style:"margin-top:4px"},h("button",{onclick:()=>dl(pname(r,i),blob(s))},"Enregistrer"),h("button",{class:"dng",onclick:()=>{r.ph.splice(i,1);put(r);render()}},"Suppr.")))));
+r.ph.forEach((s,i)=>g.append(h("div",{},h("img",{src:s,alt:"photo "+(i+1)}),h("div",{class:"row",style:"margin-top:4px"},h("button",{onclick:()=>dl(pname(r,i),blob(s))},"Enregistrer"),h("button",{onclick:()=>share(pname(r,i),blob(s))},"Partager"),h("button",{class:"dng",onclick:()=>{r.ph.splice(i,1);put(r);render()}},"Suppr.")))));
 p.append(g);a.append(p);
-let sure=false;const b=h("button",{class:"dng",onclick:()=>{if(!sure){sure=true;b.textContent="Toucher encore pour confirmer";return}if(r.type==="visite"){recs.filter(x=>x.vid===r.id).forEach(x=>del(x.id));recs=recs.filter(x=>x!==r&&x.vid!==r.id);del(r.id);vis=null;view="visits"}else{recs=recs.filter(x=>x!==r);del(r.id);view="list"}render()}},r.type==="visite"?"Supprimer cette intervention et son contenu":"Supprimer cet élément");a.append(b)}
+let sure=false;const b=h("button",{class:"dng",onclick:()=>{if(!sure){sure=true;b.textContent="Toucher encore pour confirmer";return}trash(r);if(r.type==="visite"){vis=null;view="visits"}else view="list";render()}},r.type==="visite"?"Mettre cette intervention à la corbeille":"Mettre cet élément à la corbeille");a.append(b,nb())}
 const pname=(r,i)=>{const v=recs.find(x=>x.id===r.vid);return((v&&v.rep?v.rep+"_":"")+title(r)).replace(/[^\w\-]+/g,"_").slice(0,80)+"_"+(i+1)+".jpg"};
 function shrink(f){return new Promise(res=>{const fr=new FileReader();fr.onload=()=>{const i=new Image();i.onload=()=>{const s=Math.min(1,1280/Math.max(i.width,i.height)),c=document.createElement("canvas");c.width=i.width*s;c.height=i.height*s;c.getContext("2d").drawImage(i,0,0,c.width,c.height);res(c.toDataURL("image/jpeg",.65))};i.onerror=()=>res(null);i.src=fr.result};fr.onerror=()=>res(null);fr.readAsDataURL(f)})}
 function blob(s){const b=atob(s.split(",")[1]),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new Blob([u],{type:"image/jpeg"})}
@@ -190,16 +212,22 @@ const p=prof(),nm_=x=>(x||"export").replace(/[^\w\-]+/g,"_").slice(0,40),vl=recs
 const mail=()=>{if(!p.mail){toast("Renseignez d’abord votre mail d’entreprise ci-dessous");return}const t=vis?(vis.rep||"")+" – "+fmt(vis.date):"",x=document.createElement("a");x.href="mailto:"+encodeURIComponent(p.mail)+"?subject="+encodeURIComponent("Fiche d’intervention IPE"+(t?" – "+t:""))+"&body="+encodeURIComponent("Bonjour,\n\nCi-joint la fiche d’intervention IPE"+(t?" ("+t+")":"")+".\nPensez à joindre le fichier CSV enregistré dans Téléchargements.\n\n"+(p.nom||""));document.body.append(x);x.click();x.remove()};
 a.append(h("div",{class:"card"},h("b",{},"Export"),h("p",{class:"sub"},vl.length+" intervention(s), "+np+" photo(s) enregistrées sur cet appareil."),
 vis?h("button",{class:"pri wb",onclick:()=>dl("fiche-ipe_"+nm_(vis.rep)+"_"+(vis.date||"")+".csv",csv([vis]))},"CSV de l’intervention ouverte"):null,
+vis?h("button",{class:"wb",onclick:()=>dl("fiche-ipe_"+nm_(vis.rep)+"_"+(vis.date||"")+".zip",visZip(vis))},"ZIP : CSV + toutes les photos"):null,
 h("button",{class:(vis?"":"pri ")+"wb",onclick:()=>dl("fiche-ipe_toutes-interventions.csv",csv(vl))},"CSV de toutes les interventions"),
 h("button",{class:"wb",onclick:mail},"✉ Préparer un mail"),
 h("p",{class:"sub"},"Le mail s’ouvre dans votre messagerie, le CSV est à joindre à la main. Les photos s’enregistrent une par une depuis chaque fiche. Les données restent sur cet appareil : exportez en fin d’intervention.")));
+const bp=h("input",{type:"password",placeholder:"Mot de passe de la sauvegarde (facultatif)",style:"margin-top:8px"}),fi=h("input",{type:"file",accept:".json,application/json",style:"display:none"});
+fi.onchange=async()=>{grace=Date.now()+300000;try{const n=await restoreBackup(await fi.files[0].text(),bp.value);toast(n+" élément(s) restauré(s) ou mis à jour");render()}catch(e){toast(e.message==="pw"?"Saisissez le mot de passe de la sauvegarde":"Fichier illisible ou mot de passe incorrect")}};
+a.append(h("div",{class:"card"},h("b",{},"Sauvegarde complète"),h("p",{class:"sub"},"Un seul fichier avec toutes les interventions et photos. Enregistrez-le dans Drive, OneDrive ou envoyez-le par mail pour retrouver votre travail si vous perdez ou changez de téléphone."),bp,h("button",{class:"pri wb",onclick:async()=>{try{dl("sauvegarde-fiche-ipe_"+today()+".json",await mkBackup(bp.value))}catch(e){toast("Sauvegarde impossible")}}},"Enregistrer une sauvegarde complète"),h("button",{class:"wb",onclick:()=>fi.click()},"Restaurer depuis une sauvegarde"),fi,h("p",{class:"sub"},"Sans mot de passe, le fichier n’est pas chiffré : gardez-le dans un espace privé. Si vous en mettez un, notez-le : il n’y a pas de récupération.")));
+const bt=bin.filter(r=>r.type==="visite"||!bin.some(v=>v.id===r.vid&&v.type==="visite"));
+a.append(h("div",{class:"card"},h("b",{},"Corbeille ("+bt.length+")"),h("p",{class:"sub"},"Les éléments et interventions supprimés restent 30 jours, puis sont effacés définitivement."),...bt.map(r=>h("div",{class:"row",style:"justify-content:space-between;margin-top:8px"},h("span",{},I[r.type]+" "+title(r)+" · "+fmt(new Date(r.d).toISOString().slice(0,10))),h("button",{onclick:()=>{if(r.type!=="visite"&&!recs.some(v=>v.id===r.vid)){toast("Restaurez d’abord l’intervention");return}restore(r);render()}},"Restaurer")))));
 const pn=h("input",{type:"text",placeholder:"Nom et prénom",value:p.nom||""}),pm=h("input",{type:"email",placeholder:"prenom.nom@entreprise.fr",value:p.mail||"",style:"margin-top:8px"});
 pn.oninput=pm.oninput=()=>{p.nom=pn.value;p.mail=pm.value;p.t=Date.now();save(p)};
 a.append(h("div",{class:"card"},h("b",{},"Mon profil"),h("p",{class:"sub"},"Repris automatiquement dans chaque nouvelle intervention."),pn,pm));
 a.append(h("div",{class:"card"},h("b",{},"Installer comme application"),ip?h("button",{class:"pri wb",onclick:async()=>{ip.prompt();try{await ip.userChoice}catch(e){}ip=null;render()}},"Installer l’application"):h("p",{class:"sub"},"Ordinateur (Chrome) : icône d’installation à droite de la barre d’adresse, ou menu ⋮ > Diffuser, enregistrer et partager > Installer la page en tant qu’application. Edge : menu … > Applications > Installer ce site. Android : menu ⋮ > Installer l’application. iPhone (Safari) : Partager > Sur l’écran d’accueil.")));
 const n1=h("input",{type:"password",inputmode:"numeric",placeholder:"Nouveau code (6 à 12 chiffres)",maxlength:"12"}),n2=h("input",{type:"password",inputmode:"numeric",placeholder:"Confirmer le nouveau code",maxlength:"12",style:"margin-top:8px"}),nm=h("p",{class:"sub"});
 a.append(h("div",{class:"card"},h("b",{},"Sécurité"),h("p",{class:"sub"},"Les données et photos sont chiffrées sur ce téléphone (AES-256) avec votre code. Verrouillage automatique après 2 minutes d’inactivité. Le CSV et les photos enregistrés, eux, ne sont pas chiffrés : protégez-les."),h("button",{class:"pri",onclick:()=>lock(true)},"Verrouiller maintenant"),h("div",{style:"margin-top:12px"},n1,n2,nm,h("button",{onclick:async()=>{if(!/^\d{6,12}$/.test(n1.value)||n1.value!==n2.value){nm.textContent="Codes invalides ou différents (6 à 12 chiffres).";return}nm.textContent="Changement en cours…";await chgPin(n1.value);n1.value=n2.value="";nm.textContent="Code modifié."}},"Changer le code"))));
-let s=false;const b=h("button",{class:"dng",onclick:()=>{if(!s){s=true;b.textContent="Toucher encore pour tout effacer";return}recs.forEach(r=>del(r.id));recs=[];cur=null;vis=null;view="visits";render()}},"Tout effacer sur cet appareil");a.append(b)}
+let s=false;const b=h("button",{class:"dng",onclick:()=>{if(!s){s=true;b.textContent="Toucher encore pour tout effacer";return}recs.concat(bin).forEach(r=>del(r.id));recs=[];bin=[];cur=null;vis=null;view="visits";render()}},"Tout effacer sur cet appareil");a.append(b)}
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 openDb().then(loadAll).then(l=>{raw=l;showLock();booted=true});
 </script>
